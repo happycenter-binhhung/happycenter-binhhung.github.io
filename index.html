@@ -233,7 +233,7 @@ const SB_URL='https://ndhlasartyyqoyhjwlkz.supabase.co',SB_KEY='sb_publishable_w
 const sb=CFG?window.supabase.createClient(SB_URL,SB_KEY):null;
 /* BẢN VÁ 01 – chống ghi đè dữ liệu giữa nhiều máy. XEM XÉT & THỬ TRÊN BẢN NHÁP TRƯỚC.
    Trong index.html: thay dòng "let svT=null,dirty=0;" và 3 hàm sv, push, pull bằng khối dưới đây. */
-let svT=null,dirty=0,VER=null,seq=0,epoch=0,chain=Promise.resolve();
+let PCLS=null,svT=null,dirty=0,VER=null,seq=0,epoch=0,chain=Promise.resolve();
 function sv(){if(!U.me||!CFG)return;dirty=1;seq++;clearTimeout(svT);svT=setTimeout(push,800)}
 function push(){const snap=clean(),n=seq,ep=epoch; /* chụp dữ liệu NGAY, trước khi đăng xuất xóa S */
   return chain=chain.then(()=>doPush(snap,n,ep)).catch(()=>{toast('Chưa lưu được, hãy kiểm tra mạng');return false})}
@@ -468,7 +468,7 @@ const nrmV=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 const PL0=()=>({n:'',c:'',r:null,e:''});
 const findSt=(n,c)=>S.st.find(s=>cAll(s).includes(c)&&nrmV(s.ln+' '+s.nk)==nrmV(n));
 const mTot=(s,ym)=>{let a=0,w=0;for(const k in S.att)if(k.startsWith(ym)&&k.endsWith('|'+s.id)&&S.att[k]==1)a++;for(const k in S.wd)if(k.startsWith(ym)&&k.endsWith('|'+s.id))w+=+S.wd[k]||0;const b=S.bn.filter(z=>z.s==s.id&&z.d.startsWith(ym)).reduce((p,z)=>p+(+z.p||0),0);return{a,w,b,T:a*S.w[0]+w*S.w[1]+b}};
-function lkForm(){const q=U.pl;return`<div class="card lkc">${hd('🔎',tr('lkTitle'),tr('lkSub'))}<label class="pf" for="pn">${tr('name')}</label><input id="pn" placeholder="${tr('ph')}" value="${E(q.n)}" autocomplete="off"><label class="pf" for="pc">${tr('cls')}</label><select id="pc"><option value="">${tr('pick')}</option>${S.cls.map(c=>`<option ${c==q.c?'selected':''}>${E(c)}</option>`).join('')}</select><div class="pe" role="alert">${E(q.e)}</div><button class="btn" data-a="pl" style="width:100%;padding:12px">${tr('go')}</button></div>`}
+function lkForm(){const q=U.pl;return`<div class="card lkc">${hd('🔎',tr('lkTitle'),tr('lkSub'))}<label class="pf" for="pn">${tr('name')}</label><input id="pn" placeholder="${tr('ph')}" value="${E(q.n)}" autocomplete="off"><label class="pf" for="pc">${tr('cls')}</label><select id="pc"><option value="">${tr('pick')}</option>${(PCLS||S.cls).map(c=>`<option ${c==q.c?'selected':''}>${E(c)}</option>`).join('')}</select><div class="pe" role="alert">${E(q.e)}</div><button class="btn" data-a="pl" style="width:100%;padding:12px">${tr('go')}</button></div>`}
 function lkResult(s){const mk=TK.slice(0,7),md=['🥇','🥈','🥉'],ms=[1,2].map(i=>prevM(mk,i)),
 pl=m=>`<span class="pill">${tr('att',m.a)}</span><span class="pill">${tr('voc',m.w)}</span><span class="pill">${tr('bon',m.b)}</span>`,
 rows=ms.map(ym=>{const me=mTot(s,ym),cm=cOf(s,ym),q=ym.split('-'),lb=mlb(ym);if(!RKC.includes(cm))return'';const all=S.st.filter(x=>cOf(x,ym)==cm).map(x=>mTot(x,ym));
@@ -494,7 +494,7 @@ addEventListener('hashchange',()=>{const h=AL[location.hash.slice(1)]||location.
 document.addEventListener('click',e=>{if(U.me&&U.cm&&!e.target.closest('.cdw')){U.cm=0;if(!e.target.closest('[data-a]'))R()}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,D=b.dataset;let re=1;
 if(U.me&&!U.me.a&&(ADMA.includes(a)||a=='gald'))return;if(U.me&&!U.me.sup&&['tn','te','ts','tc','crn','cdl'].includes(a))return;
 if(a=='li'){doLogin();return}
-else if(a=='lo'){clearTimeout(svT);const fl=dirty&&CFG?push():Promise.resolve();U.me=null;U.pl=PL0();U.vs=undefined;U.an=null;U.tm=null;U.es=null;S=emptyS();fl.finally(()=>{if(CFG)sb.auth.signOut()})}
+else if(a=='lo'){clearTimeout(svT);const fl=dirty&&CFG?push():Promise.resolve();U.me=null;U.pl=PL0();U.vs=undefined;U.an=null;U.tm=null;U.es=null;S=emptyS();fl.finally(()=>{if(CFG)sb.auth.signOut();loadPC()})}
 else if(a=='today'){U.date=TK;U.ym=[TD.getFullYear(),TD.getMonth()];U.goto=null}
 else if(a=='pm'||a=='nm'){const d=new Date(U.ym[0],U.ym[1]+(a=='pm'?-1:1),1);U.ym=[d.getFullYear(),d.getMonth()]}
 else if(a=='at'){const sd=S.st.find(x=>x.id==D.s),dk=cOf(sd,D.k.slice(0,7))+'|'+D.k;if(!S.ad[dk]){S.ad[dk]=1;ros().forEach(x=>S.att[D.k+'|'+x.id]=U.am=='p'?2:1)}const k=D.k+'|'+D.s;S.att[k]=S.att[k]==1?2:1;sv()}
@@ -612,6 +612,8 @@ const ob=new MutationObserver(ms=>{ms.forEach(m=>{if(m.type=='characterData')tx(
 ob.observe(app,{childList:true,subtree:true,characterData:true})})();
 {const c=window.confirm.bind(window),p=window.prompt.bind(window);window.confirm=m=>c(LG=='en'?xl(m):m);window.prompt=(m,d)=>p(LG=='en'?xl(m):m,d)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty&&!Object.keys(U.dr).length&&!(U.an&&U.an.t)&&iso(new Date())!==TK)location.reload()});
+async function loadPC(){if(!sb)return;try{const{data}=await sb.rpc('public_classes');if(!Array.isArray(data)||!data.length)return;PCLS=data;const s=document.getElementById('pc');if(s){const v=s.value;while(s.options.length>1)s.remove(1);data.forEach(c=>s.add(new Option(c,c)));s.value=data.includes(v)?v:''}}catch(e){}}
+loadPC();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!U.me)loadPC()});
 if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&U.me){U.me=null;S=emptyS();U.pl=PL0();R();toast(bi('Phiên đăng nhập đã kết thúc, vui lòng đăng nhập lại','Your session has ended. Please sign in again.'))}});
 (async()=>{try{if(!localStorage.getItem('hcstaff')){track('view');const d=iso(new Date());if(localStorage.getItem('hcv')!=d){localStorage.setItem('hcv',d);track('visitor')}}}catch(e){}if(CFG){try{const{data}=await sb.auth.getSession();if(data.session)await enter(data.session.user)}catch(e){}}R()})();
 </script></body></html>
